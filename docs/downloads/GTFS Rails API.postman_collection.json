@@ -875,6 +875,24 @@
 						}
 					},
 					"response": []
+				},
+				{
+					"name": "/realtime/performance.json",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/realtime/performance.json",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"realtime",
+								"performance.json"
+							]
+						}
+					},
+					"response": []
 				}
 			]
 		},
