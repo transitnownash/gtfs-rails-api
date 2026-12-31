@@ -42,6 +42,19 @@ class Trip < ApplicationRecord
     super(include: [shape: { only: %i[id shape_gid points], methods: :points }, stop_times: { methods: :stop }])
   end
 
+  def self.set_start_end_times!
+    st = StopTime.quoted_table_name
+    connection.execute(<<~SQL.squish)
+      UPDATE #{quoted_table_name} t
+      JOIN (
+        SELECT trip_gid, MIN(stop_sequence) AS first_seq, MAX(stop_sequence) AS last_seq FROM #{st} GROUP BY trip_gid
+      ) b ON b.trip_gid = t.trip_gid
+      JOIN #{st} f ON f.trip_gid = b.trip_gid AND f.stop_sequence = b.first_seq
+      JOIN #{st} l ON l.trip_gid = b.trip_gid AND l.stop_sequence = b.last_seq
+      SET t.start_time = f.departure_time, t.end_time = l.arrival_time
+    SQL
+  end
+
   def self.hash_from_gtfs(row)
     route = Route.find_by(route_gid: row.route_id)
     calendar = Calendar.find_by(service_gid: row.service_id)

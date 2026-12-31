@@ -12,16 +12,23 @@ class StopTime < ApplicationRecord
     super include: [:stop]
   end
 
+  def self.link_trips_and_stops!
+    connection.execute(<<~SQL.squish)
+      UPDATE #{quoted_table_name} st JOIN #{Trip.quoted_table_name} t ON t.trip_gid = st.trip_gid
+      SET st.trip_id = t.id
+    SQL
+    connection.execute(<<~SQL.squish)
+      UPDATE #{quoted_table_name} st JOIN #{Stop.quoted_table_name} s ON s.stop_gid = st.stop_gid
+      SET st.stop_id = s.id
+    SQL
+  end
+
   def self.hash_from_gtfs(row)
-    trip = Trip.find_by(trip_gid: row.trip_id)
-    stop = Stop.find_by(stop_gid: row.stop_id)
     record = {}
     record[:trip_gid] = row.trip_id
-    record[:trip_id] = trip.id unless trip.nil?
     record[:arrival_time] = row.arrival_time
     record[:departure_time] = row.departure_time
     record[:stop_gid] = row.stop_id
-    record[:stop_id] = stop.id unless stop.nil?
     record[:stop_sequence] = row.stop_sequence
     record[:stop_headsign] = row.stop_headsign
     record[:pickup_type] = row.pickup_type

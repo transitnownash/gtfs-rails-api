@@ -28,5 +28,10 @@ module GtfsRailsApi
 
     # Enable GZIP compression
     config.middleware.use Rack::Deflater
+
+    # Blue-green import tables (see GtfsImport) must not leak into schema.rb.
+    ActiveSupport.on_load(:active_record) do
+      ActiveRecord::SchemaDumper.ignore_tables = [/_staging\z/, /_old\z/]
+    end
   end
 end

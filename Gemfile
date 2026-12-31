@@ -63,9 +63,6 @@ gem 'gtfs'
 # GTFS Realtime
 gem 'google-protobuf'
 
-# Handle bulk inserts
-gem 'activerecord-import'
-
 # Paginate API results
 gem 'will_paginate', '~> 3.3'
 
