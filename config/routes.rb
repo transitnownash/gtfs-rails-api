@@ -57,6 +57,7 @@ Rails.application.routes.draw do
   get '/realtime/alerts', to: 'realtime#alerts', as: 'realtime_alerts'
   get '/realtime/vehicle_positions', to: 'realtime#vehicle_positions', as: 'realtime_vehicle_positions'
   get '/realtime/trip_updates', to: 'realtime#trip_updates', as: 'realtime_trip_updates'
+  get '/realtime/performance', to: 'realtime#performance', as: 'realtime_performance'
   get '/healthcheck', to: 'health#show', as: 'healthcheck'
 
   get '/retail_locations', to: 'retail_locations#index', as: 'retail_locations'
