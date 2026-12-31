@@ -28,7 +28,7 @@ class RealtimePerformanceTest < ActionDispatch::IntegrationTest
                    'end_time' => '01:45:00', 'delay_seconds' => 600, 'status' => 'late', 'stop_sequence' => 2,
                    'next_stop_code' => 'FCR', 'next_stop_name' => 'Furnace Creek Resort (Demo)' },
                  trips['BFC1'])
-    assert_equal [-180, 'early'], trips['AAMV3'].values_at('delay_seconds', 'status')
+    assert_equal [-180, 'on_time'], trips['AAMV3'].values_at('delay_seconds', 'status')
     assert_equal [60, 'on_time'], trips['AAMV2'].values_at('delay_seconds', 'status')
     assert_equal [7000, 'late'], trips['AAMV1'].values_at('delay_seconds', 'status')
     assert_equal [0, 'on_time', 100], trips['BFC2'].values_at('delay_seconds', 'status', 'stop_sequence')
@@ -43,7 +43,7 @@ class RealtimePerformanceTest < ActionDispatch::IntegrationTest
     assert_equal [3, 0, 2], body['routes'].pluck('trips_in_service')
     assert_equal({ 'trips_tracked' => 8, 'trips_canceled' => 2, 'trips_not_departed' => 1,
                    'median_trip_delay_seconds' => 60, 'median_route_delay_seconds' => 180,
-                   'on_time_pct' => 0.4, 'early_pct' => 0.2, 'late_pct' => 0.4 },
+                   'on_time_pct' => 0.6, 'early_pct' => 0.0, 'late_pct' => 0.4 },
                  body['summary'])
   end
 
@@ -63,6 +63,13 @@ class RealtimePerformanceTest < ActionDispatch::IntegrationTest
     assert_equal [600, 'late', 1], body.dig('routes', 0, 'trips', 0).values_at('delay_seconds', 'status', 'stop_sequence')
     assert_equal [0, 1, 1.0, 600], body['summary'].values_at('trips_not_departed', 'trips_tracked', 'late_pct',
                                                              'median_trip_delay_seconds')
+  end
+
+  test 'counts a trip running early before its last stop as early' do
+    stub_request(:any, FEED_URL).to_return(body: feed([trip_update('BFC1', [[2, '09:15']])]), status: 200)
+    get realtime_performance_url(format: :json)
+
+    assert_equal [-300, 'early'], response.parsed_body.dig('routes', 0, 'trips', 0).values_at('delay_seconds', 'status')
   end
 
   test 'returns 503 when feed is unavailable' do
