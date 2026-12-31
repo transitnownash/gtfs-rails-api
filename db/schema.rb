@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_10_31_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   create_table "agencies", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "agency_gid"
     t.string "agency_name", null: false
@@ -103,8 +103,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_10_31_180000) do
     t.string "route_gid", null: false
     t.string "agency_gid"
     t.integer "agency_id"
-    t.string "route_short_name", null: false
-    t.string "route_long_name", null: false
+    t.string "route_short_name"
+    t.string "route_long_name"
     t.string "route_desc"
     t.string "route_type", null: false
     t.string "route_url"

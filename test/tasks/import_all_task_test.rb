@@ -44,8 +44,9 @@ class ImportAllTaskTest < ActiveSupport::TestCase
     assert_equal Shape.first.id, t1.shape_id
     assert_nil Trip.find_by(trip_gid: 'T2').shape_id
     assert_nil StopTime.find_by(stop_gid: 'MISSING').stop_id
-    assert_not_nil t1.start_time
-    assert_not_nil t1.end_time
+    assert_equal Stop.find_by(stop_gid: 'CENT_A').id, StopTime.find_by(stop_gid: 'CENT_A').stop_id
+    assert_equal '08:00:00', t1.start_time
+    assert_equal '08:10:00', t1.end_time
 
     assert_equal 'agencies', Agency.table_name
     assert_equal [fixture_agency_gid], select_values('SELECT agency_gid FROM agencies_old')

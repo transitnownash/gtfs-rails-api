@@ -183,6 +183,7 @@ namespace :import do
     begin
       @source = GTFS::Source.build ENV.fetch('GTFS_URL', nil)
       GtfsImport.bulk_load(StopTime, @source.enum_for(:each_stop_time).lazy.map { |row| StopTime.hash_from_gtfs(row) })
+      StopTime.link_trips_and_stops!
     rescue Errno::ENOENT
       puts '[warning] stop_times.txt does not exist.'
     end
@@ -233,25 +234,7 @@ namespace :import do
   desc 'Calculate start / end times for trips'
   task trips_start_end: :environment do |t|
     puts "Running #{t}"
-
-    trips_to_update = []
-
-    Trip.includes(:stop_times).find_each(batch_size: 1000) do |trip|
-      stop_times = trip.stop_times
-      next unless stop_times.count.positive?
-
-      trip.start_time = stop_times.first.departure_time
-      trip.end_time = stop_times.last.arrival_time
-
-      trips_to_update << trip if trip.valid?
-    end
-
-    # Bulk update all trips that need updating
-    unless trips_to_update.empty?
-      Trip.transaction do
-        Trip.import(trips_to_update, on_duplicate_key_update: %i[start_time end_time])
-      end
-    end
+    Trip.set_start_end_times!
   end
 
   desc 'Apply data overrides'
