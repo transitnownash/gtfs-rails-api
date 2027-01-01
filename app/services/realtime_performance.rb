@@ -87,7 +87,8 @@ module RealtimePerformance
     def status(delay, stop_update, stop_times, scheduled, now)
       first_stop = stop_update[:stop_sequence] == stop_times.keys.min
       return 'not_departed' if first_stop && [predicted_time(stop_update), scheduled.to_i].min >= now.to_i
-      return 'early' if delay < EARLY_THRESHOLD
+      # Running early into the last stop doesn't strand riders; the bus waits there for its next trip
+      return 'early' if delay < EARLY_THRESHOLD && stop_update[:stop_sequence] != stop_times.keys.max
       return 'late' if delay > LATE_THRESHOLD
 
       'on_time'
