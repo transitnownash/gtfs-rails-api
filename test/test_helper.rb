@@ -10,6 +10,7 @@ require 'webmock/minitest'
 ENV['GTFS_REALTIME_ALERTS_URL'] = 'http://example.com/realtime/alerts.pb'
 ENV['GTFS_REALTIME_TRIP_UPDATES_URL'] = 'http://example.com/realtime/trip_updates.pb'
 ENV['GTFS_REALTIME_VEHICLE_POSITIONS_URL'] = 'http://example.com/realtime/vehicle_positions.pb'
+ENV.delete('GTFS_REALTIME_SCHEDULED_ROUTES')
 
 module ActiveSupport
   class TestCase
