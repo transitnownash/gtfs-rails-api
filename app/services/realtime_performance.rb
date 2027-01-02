@@ -57,7 +57,7 @@ module RealtimePerformance
       stop_update = current_stop_update(update, trip[:stop_times], now)
       return base.merge(UNMEASURED, status: 'no_data') unless stop_update
 
-      scheduled = service_day(descriptor[:start_date], now) + gtfs_seconds(trip[:stop_times][stop_update[:stop_sequence]])
+      scheduled = service_day(descriptor[:start_date], now) + GtfsTime.seconds(trip[:stop_times][stop_update[:stop_sequence]])
       delay = predicted_time(stop_update) - scheduled.to_i
       base.merge(delay_seconds: delay, status: status(delay, stop_update, trip[:stop_times], scheduled, now),
                  stop_sequence: stop_update[:stop_sequence], **trip[:stops][stop_update[:stop_sequence]])
@@ -77,11 +77,6 @@ module RealtimePerformance
     def service_day(start_date, now)
       date = start_date.present? ? Date.strptime(start_date, '%Y%m%d') : now.to_date
       Time.zone.local(date.year, date.month, date.day)
-    end
-
-    def gtfs_seconds(value)
-      hours, minutes, seconds = value.split(':').map(&:to_i)
-      (hours * 3600) + (minutes * 60) + seconds
     end
 
     def status(delay, stop_update, stop_times, scheduled, now)
