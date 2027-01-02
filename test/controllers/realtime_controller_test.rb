@@ -49,6 +49,23 @@ class RealtimeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal ['estimated-STAR1'], response.parsed_body.pluck('id')
     assert(response.parsed_body.all? { |entity| entity['estimated'] })
+    assert_equal ['feed_unavailable'], response.parsed_body.pluck('estimated_reason')
+  end
+
+  test 'vehicle_positions marks scheduled routes no_realtime during a feed outage' do
+    build_estimated_schedule
+    ENV['GTFS_REALTIME_SCHEDULED_ROUTES'] = 'STAR'
+    trip('STAR2', Route.find_by!(route_gid: 'STAR'), Calendar.find_by!(service_gid: 'WKDY'), 'EST_LINE',
+         [['S1', '12:10:00', '12:10:00'], ['S3', '12:30:00', '12:30:00']])
+    stub_request(:any, %r{example.com/realtime/vehicle_positions\.pb}).to_return(status: 500)
+
+    travel_to(Time.zone.parse("#{MONDAY} 12:15:00")) { get realtime_vehicle_positions_url }
+
+    assert_response :success
+    reasons = response.parsed_body.to_h { |entity| [entity['id'], entity['estimated_reason']] }
+    assert_equal({ 'estimated-LOOP1' => 'feed_unavailable', 'estimated-STAR2' => 'no_realtime' }, reasons)
+  ensure
+    ENV.delete('GTFS_REALTIME_SCHEDULED_ROUTES')
   end
 
   test 'vehicle_positions estimates when the feed is not configured' do
@@ -74,8 +91,9 @@ class RealtimeControllerTest < ActionDispatch::IntegrationTest
     json_response = response.parsed_body
     assert_equal 67, json_response.length
     assert_equal JSON.parse(File.new('./test/fixtures/files/vehicle_positions.json').read), json_response[0]
-    assert(json_response.first(66).none? { |entity| entity.key?('estimated') })
+    assert(json_response.first(66).none? { |entity| entity.key?('estimated') || entity.key?('estimated_reason') })
     assert_equal 'estimated-STAR1', json_response.last['id']
+    assert_equal 'no_realtime', json_response.last['estimated_reason']
   ensure
     ENV.delete('GTFS_REALTIME_SCHEDULED_ROUTES')
   end

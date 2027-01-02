@@ -13,9 +13,9 @@ class RealtimeController < ApplicationController
   def vehicle_positions
     expires_in CACHE_TTL, public: true
     live = live_vehicle_positions
-    return render json: VehicleEstimates.call if live.nil?
+    return render json: with_reasons(VehicleEstimates.call) if live.nil?
 
-    estimates = VehicleEstimates.call(route_gids: scheduled_route_gids)
+    estimates = with_reasons(VehicleEstimates.call(route_gids: scheduled_route_gids))
     render json: estimates.empty? ? live : append_json(live, estimates)
   rescue StandardError => e
     Rails.logger.error("Realtime vehicle_positions error: #{e.class}: #{e.message}")
@@ -43,6 +43,15 @@ class RealtimeController < ApplicationController
 
   def scheduled_route_gids
     ENV.fetch('GTFS_REALTIME_SCHEDULED_ROUTES', '').split(',').map(&:strip).compact_blank
+  end
+
+  # no_realtime routes never have live data; anything else is estimated only because the feed is down
+  def with_reasons(estimates)
+    scheduled = scheduled_route_gids
+    estimates.map do |entity|
+      reason = scheduled.include?(entity.dig(:vehicle, :trip, :route_id)) ? 'no_realtime' : 'feed_unavailable'
+      { id: entity[:id], estimated: true, estimated_reason: reason, vehicle: entity[:vehicle] }
+    end
   end
 
   # Splices onto the cached live body rather than re-parsing it
